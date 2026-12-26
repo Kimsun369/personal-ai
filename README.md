@@ -29,3 +29,4 @@ A local-first AI chat application running on your Mac. Everything stays on your 
     - `backend/static/index.html` — The browser chat interface
   - `backend/.venv/` — Local Python virtual environment with FastAPI, uvicorn, and httpx
 # personal-ai
+# personal-ai
