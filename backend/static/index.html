@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal AI</title>
+  <style>
+    /* Reset spacing and use predictable sizing across all elements */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-top: #0b1324;
+      --bg-bottom: #0f1b33;
+      --surface: rgba(20, 33, 61, 0.72);
+      --surface-elevated: rgba(26, 42, 74, 0.9);
+      --border: rgba(148, 163, 184, 0.16);
+      --text-primary: #eef2f8;
+      --text-muted: #94a3b8;
+      --user-bubble: linear-gradient(135deg, #2554a3 0%, #1d4486 100%);
+      --assistant-bubble: rgba(22, 36, 66, 0.92);
+      --error-bg: rgba(127, 29, 29, 0.35);
+      --error-border: rgba(248, 113, 113, 0.4);
+      --error-text: #fecaca;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+    }
+
+    html, body {
+      height: 100%;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text-primary);
+      background:
+        radial-gradient(circle at top center, rgba(37, 99, 235, 0.14), transparent 55%),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top header bar */
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 19, 36, 0.75);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 16px 20px;
+    }
+
+    .header-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.125rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .header-note {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    /* Scrollable message history area */
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 20px;
+    }
+
+    .messages {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .empty-state {
+      margin: 48px auto 0;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      max-width: 420px;
+    }
+
+    /* Individual message row and bubble */
+    .message-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .message-row.user {
+      align-items: flex-end;
+    }
+
+    .message-row.assistant,
+    .message-row.error {
+      align-items: flex-start;
+    }
+
+    .message-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      padding: 0 4px;
+    }
+
+    .bubble {
+      max-width: min(82%, 620px);
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-size: 0.95rem;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      box-shadow: 0 6px 20px rgba(4, 10, 24, 0.28);
+    }
+
+    .message-row.user .bubble {
+      background: var(--user-bubble);
+      border: 1px solid rgba(96, 165, 250, 0.28);
+      border-bottom-right-radius: 6px;
+    }
+
+    .message-row.assistant .bubble {
+      background: var(--assistant-bubble);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 6px;
+    }
+
+    .message-row.thinking .bubble {
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .message-row.error .bubble {
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--error-text);
+      border-bottom-left-radius: 6px;
+    }
+
+    /* Bottom input composer */
+    footer {
+      border-top: 1px solid var(--border);
+      background: rgba(11, 19, 36, 0.85);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 16px 20px 20px;
+    }
+
+    .composer {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      box-shadow: 0 8px 24px rgba(4, 10, 24, 0.35);
+    }
+
+    .composer:focus-within {
+      border-color: rgba(96, 165, 250, 0.55);
+    }
+
+    textarea {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      resize: none;
+      min-height: 24px;
+      max-height: 160px;
+      padding: 4px;
+      outline: none;
+    }
+
+    textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    button {
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 18px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .hint {
+      max-width: 780px;
+      margin: 8px auto 0;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      padding: 0 4px;
+    }
+
+    /* Adjustments for narrow windows and smaller screens */
+    @media (max-width: 640px) {
+      header, main, footer {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+
+      .bubble {
+        max-width: 90%;
+      }
+
+      .header-note {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <h1>Personal AI</h1>
+      <span class="header-note">Local chat</span>
+    </div>
+  </header>
+
+  <main id="chat-scroll">
+    <div class="messages" id="messages">
+      <p class="empty-state" id="empty-state">
+        Ask anything. Messages stay in this browser tab and run locally on your Mac.
+      </p>
+    </div>
+  </main>
+
+  <footer>
+    <form class="composer" id="chat-form">
+      <textarea
+        id="message-input"
+        rows="1"
+        placeholder="Type a message..."
+        aria-label="Message"
+      ></textarea>
+      <button type="submit" id="send-button">Send</button>
+    </form>
+    <p class="hint">Enter to send · Shift+Enter for a new line</p>
+  </footer>
+
+  <script>
+    const chatScroll = document.getElementById("chat-scroll");
+    const messagesContainer = document.getElementById("messages");
+    const emptyState = document.getElementById("empty-state");
+    const chatForm = document.getElementById("chat-form");
+    const messageInput = document.getElementById("message-input");
+    const sendButton = document.getElementById("send-button");
+
+    // Keep conversation messages in browser memory for this tab (no database yet)
+    const conversationHistory = [];
+    let isSending = false;
+
+    // Auto-grow the textarea height as you type multiple lines
+    function resizeTextarea() {
+      messageInput.style.height = "auto";
+      messageInput.style.height = Math.min(messageInput.scrollHeight, 160) + "px";
+    }
+
+    // Scroll to the newest message at the bottom
+    function scrollToBottom() {
+      chatScroll.scrollTop = chatScroll.scrollHeight;
+    }
+
+    // Build and append a safe text-only message bubble to the chat area
+    function appendMessage(role, text, extraClass = "") {
+      if (emptyState) {
+        emptyState.remove();
+      }
+
+      const row = document.createElement("div");
+      row.className = `message-row ${role}${extraClass ? " " + extraClass : ""}`;
+
+      const label = document.createElement("span");
+      label.className = "message-label";
+      if (role === "user") {
+        label.textContent = "You";
+      } else if (role === "error") {
+        label.textContent = "Error";
+      } else {
+        label.textContent = "Personal AI";
+      }
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      // Use textContent (not innerHTML) so message text cannot inject HTML
+      bubble.textContent = text;
+
+      row.appendChild(label);
+      row.appendChild(bubble);
+      messagesContainer.appendChild(row);
+      scrollToBottom();
+
+      return row;
+    }
+
+    // Toggle disabled state while waiting for the backend
+    function setSendingState(sending) {
+      isSending = sending;
+      sendButton.disabled = sending;
+    }
+
+    // Send the user's message to the FastAPI backend (/chat)
+    async function sendMessage() {
+      const text = messageInput.value.trim();
+      if (!text || isSending) {
+        return;
+      }
+
+      // Show the user's message right away and store it in memory
+      appendMessage("user", text);
+      conversationHistory.push({ role: "user", content: text });
+
+      messageInput.value = "";
+      resizeTextarea();
+      setSendingState(true);
+
+      // Show a temporary "Thinking..." bubble until the reply arrives
+      const thinkingRow = appendMessage("assistant", "Thinking...", "thinking");
+
+      try {
+        const response = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text }),
+        });
+
+        let data = null;
+        try {
+          data = await response.json();
+        } catch {
+          data = null;
+        }
+
+        if (!response.ok) {
+          // Use the backend's error message (such as when Ollama is stopped) if available
+          const detail = data && data.detail
+            ? data.detail
+            : `The server returned an error (HTTP ${response.status}).`;
+          throw new Error(detail);
+        }
+
+        const reply = data && typeof data.reply === "string"
+          ? data.reply
+          : "Received an empty reply from the backend.";
+
+        thinkingRow.remove();
+        appendMessage("assistant", reply);
+        conversationHistory.push({ role: "assistant", content: reply });
+      } catch (err) {
+        thinkingRow.remove();
+        const friendlyMessage = err instanceof TypeError
+          ? "Cannot reach the backend server. Make sure uvicorn is running on http://127.0.0.1:8000."
+          : err.message;
+        appendMessage("error", friendlyMessage);
+      } finally {
+        setSendingState(false);
+        messageInput.focus();
+      }
+    }
+
+    // Handle form submit (clicking Send)
+    chatForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      sendMessage();
+    });
+
+    // Enter sends the message; Shift+Enter inserts a newline
+    messageInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        sendMessage();
+      }
+    });
+
+    messageInput.addEventListener("input", resizeTextarea);
+    messageInput.focus();
+  </script>
+</body>
+</html>
